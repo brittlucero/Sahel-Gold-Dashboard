@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahel Gold — snapshot</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Sahel Gold <span class="muted">· snapshot, 2 December 2026</span></h1>
+    <p class="sub">Gold mines in Mali, Burkina Faso and Niger, violence around them, and who buys, refines and moves the gold. Team research data (Sahel Gold Trade, Nov 2026) + automatically collected news. News is sorted by keywords only: nothing here is verified.</p>
+  </div>
+  <div class="updated" id="updated"></div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="filters">
+  <div class="chips" id="f-countries" aria-label="Countries"></div>
+  <label>Period
+    <select id="f-preset">
+      <option value="1">today</option>
+      <option value="7">last 7 days</option>
+      <option value="30" selected>last 30 days</option>
+      <option value="90">last 90 days</option>
+      <option value="365">last year</option>
+      <option value="0">all</option>
+      <option value="custom">custom dates</option>
+    </select>
+  </label>
+  <label>From <input type="date" id="f-from"></label>
+  <label>To <input type="date" id="f-to"></label>
+  <input id="f-q" type="search" placeholder="Search: place, company, group…" aria-label="Search">
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="map" class="on">Map</button>
+  <button data-tab="news">News</button>
+  <button data-tab="alerts">Alerts</button>
+  <button data-tab="actors">Actors &amp; supply chain</button>
+  <button data-tab="trade">Trade</button>
+  <button data-tab="sanctions">Sanctions</button>
+  <button data-tab="archive">Archived links</button>
+  <button data-tab="methods">How gold is laundered</button>
+  <button data-tab="run">Collection</button>
+</nav>
+
+<main>
+  <section id="map" class="panel-sec">
+    <div class="mapgrid">
+      <div class="mapcol">
+        <div id="mapbox"></div>
+        <div class="timeline card" id="tl-map"></div>
+        <div class="legend">
+          <span><i class="lg dia"></i>Industrial mine (team)</span>
+          <span><i class="lg art"></i>Artisanal site (team; ring = location uncertainty)</span>
+          <span><i class="lg osm"></i>OpenStreetMap site</span>
+          <span><i class="lg inc"></i>Incident (team)</span>
+          <span><i class="lg nws"></i>News at a named place</span>
+          <span><i class="lg ctr"></i>News naming only the country</span>
+          <span><i class="lg flw"></i>Flow: gold the hub reports importing</span>
+        </div>
+      </div>
+      <aside class="side mapside">
+        <div class="addbar"><button class="pn-arc" data-add="sites">+ Mine site</button><button class="pn-arc" data-add="incidents">+ Incident</button><span class="small muted">or right-click the map</span></div>
+        <h3>On the map</h3>
+        <p class="muted small" id="map-count"></p>
+        <ul class="list" id="map-list"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <section id="news" class="panel-sec" hidden>
+    <div class="timeline card" id="tl-news"></div>
+    <div class="twocol">
+      <aside class="side">
+        <h3>Topic</h3><div class="chips" id="n-themes"></div>
+        <h3>Alert</h3><div class="chips" id="n-alerts"></div>
+        <h3>Language</h3><div class="chips" id="n-langs"></div>
+        <h3>Source type</h3><div class="chips" id="n-via"></div>
+        <h3>Web archive</h3><div class="chips" id="n-arch"></div>
+        <label class="small"><input type="checkbox" id="n-dup"> show duplicate headlines</label>
+      </aside>
+      <div>
+        <p class="muted small" id="n-count"></p>
+        <div id="n-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="alerts" class="panel-sec" hidden>
+    <div class="card"><div class="row" style="margin:0"><h3 style="margin:0">Custom alerts</h3><button class="pn-arc" data-add="alerts">+ New alert</button></div>
+      <p class="small muted">Your own alerts: they fire on any news whose headline or summary contains the words you choose. They apply at once to everything already collected.</p>
+      <div id="al-custom"></div></div>
+    <div class="grid2" id="al-grid"></div>
+  </section>
+
+  <section id="actors" class="panel-sec" hidden>
+    <div class="row">
+      <label>Type <select id="a-kind"><option value="">all</option></select></label>
+      <label class="small"><input type="checkbox" id="a-sanc"> sanctioned only</label>
+      <button class="pn-arc" data-add="actors">+ Add actor</button>
+      <button class="pn-arc" data-add="links">+ Add supply-chain link</button>
+    </div>
+    <div class="twocol wide-right">
+      <div class="scroll"><table class="tbl" id="a-table"></table></div>
+      <div class="card" id="a-detail"><p class="muted">Pick an actor or a site to see its links, sources and news.</p></div>
+    </div>
+  </section>
+
+  <section id="trade" class="panel-sec" hidden>
+    <p class="muted">How much gold (UN Comtrade, HS 7108) a Sahel country says it exported to a buyer, next to how much the buyer says it imported from it. A gap is a reason to investigate, not proof of smuggling: buyer figures include gold that only passed through.</p>
+    <div class="row">
+      <label>Sahel country <select id="t-c"></select></label>
+      <label>Buyer <select id="t-p"></select></label>
+      <button class="pn-arc" data-add="trade">+ Add a trade figure</button>
+    </div>
+    <div class="card" id="t-man-card" hidden><h3>Trade figures added by hand</h3><p class="small muted">They replace the Comtrade figure for the same country, buyer and year (marked ✎ in the gap table).</p><div class="scroll short"><table class="tbl" id="t-man"></table></div></div>
+    <div class="grid2">
+      <div class="card"><h3 id="t-title"></h3><div id="t-chart"></div>
+        <div class="legend"><span><i class="lg bar-e"></i>Exports reported by the country</span><span><i class="lg bar-i"></i>Imports reported by the buyer</span></div></div>
+      <div class="card"><h3>Largest gaps (countries selected above)</h3><div class="scroll short"><table class="tbl" id="t-gaps"></table></div></div>
+    </div>
+    <div class="card"><h3>Comtrade updates</h3><div id="t-ct" class="small"></div></div>
+    <div class="grid2">
+      <div class="card"><h3>NGO reports: who buys and refines</h3><div class="scroll short"><table class="tbl" id="t-ngo"></table></div></div>
+      <div class="card"><h3>EITI: gold companies' payments to the state</h3><div class="scroll short"><table class="tbl" id="t-eiti"></table></div></div>
+    </div>
+  </section>
+
+  <section id="sanctions" class="panel-sec" hidden>
+    <div class="card">
+      <h3>Collected notices (OFAC, United Kingdom)</h3>
+      <label class="small"><input type="checkbox" id="s-all"> also show notices that are not relevant</label>
+      <div class="scroll"><table class="tbl" id="s-new"></table></div>
+    </div>
+    <div class="card">
+      <h3>Sanctioned actors in the team data</h3>
+      <div class="scroll"><table class="tbl" id="s-team"></table></div>
+    </div>
+  </section>
+
+  <section id="archive" class="panel-sec" hidden>
+    <div class="card">
+      <h3>Archived links</h3>
+      <p class="small muted" id="ar-status"></p>
+      <p class="small">Every <b>🗄 Archive</b> button asks the <b>Wayback Machine</b> (Internet Archive) to save the page, automatically. For Google News items the Wayback Machine follows the redirect, so the copy and the real article address are found by themselves; if it stays on Google, you are asked to paste the article link. <b>archive.today</b> and <b>Ghostarchive</b> need a human check (CAPTCHA): the buttons open them ready to go, then paste the copy's address here.</p>
+      <div class="row"><input id="ar-new" type="url" placeholder="Archive any link: paste a web address…" style="min-width:420px"><button id="ar-go">🗄 Archive this link</button></div>
+      <div class="row"><label>Show <select id="ar-filter"><option value="">all</option><option value="fatto">archived on Wayback</option><option value="in corso">in progress</option><option value="serve link">needs the article link</option><option value="errore">errors</option></select></label></div>
+      <div class="scroll"><table class="tbl" id="ar-table"></table></div>
+    </div>
+  </section>
+
+  <section id="methods" class="panel-sec" hidden>
+    <div class="row"><p class="muted" style="margin:0">Ways illicit gold gets a legal identity before it reaches a refinery (team data), and what to look for in the data.</p><button class="pn-arc" data-add="methods">+ Add a method</button></div>
+    <div class="cards" id="m-cards"></div>
+  </section>
+
+  <section id="run" class="panel-sec" hidden>
+    <div class="card"><h3>Run a collection now</h3>
+      <div class="row"><label>Look back <input type="number" id="r-days" value="7" min="1" max="120" style="width:70px"> days</label><button id="r-go" class="pn-arc">▶ Collect now</button><span class="small" id="r-state"></span></div>
+      <pre class="small muted" id="r-log" hidden></pre></div>
+    <div class="card"><div class="row" style="margin:0"><h3 style="margin:0">Sources</h3><button class="pn-arc" id="src-add">+ Add a source</button></div>
+      <p class="small muted">The list in <code>config/fonti.txt</code>. Switching a source off keeps it in the file (as "#OFF"). Changes apply from the next collection.</p>
+      <div class="row"><label>Show <select id="src-f"><option value="">all</option><option>CERCA</option><option>RSS</option><option>YOUTUBE</option><option>SANZIONI</option></select></label></div>
+      <div class="scroll"><table class="tbl" id="src-table"></table></div></div>
+    <div class="card" id="r-run"></div>
+    <div class="card"><h3>Sources in the last run</h3><div class="scroll"><table class="tbl" id="r-src"></table></div></div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden><div class="modal-box card" id="modal-box"></div></div>
+
+<div id="nodata" hidden class="card warn">
+  <h2>No data yet</h2>
+  <p>The file <code>dashboard/data.js</code> is missing. Double-click <b>Raccogli e apri.bat</b> in the Sahel Gold folder.</p>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="basemap.js"></script>
+<script>window.SG_SNAPSHOT = true;</script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
